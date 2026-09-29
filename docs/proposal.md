@@ -1,62 +1,67 @@
-# Moon Digest Fields 项目申报书
+# Moon Digest Fields 项目申报书（非正式参考稿）
 
-## 一、项目名称及地址
+## 1. 项目名称和 GitHub 仓库
 
-- 项目名称：Moon Digest Fields——RFC 9530 HTTP 正文完整性工具库
-- GitHub：https://github.com/HaQiLyner/moon-digest-fields
+- 项目名称：Moon Digest Fields——可恢复 HTTP 制品传输完整性工具库
+- GitHub 仓库：https://github.com/HaQiLyner/moon-digest-fields
 - MoonBit 模块：`HaQiLyner/moon_digest_fields`
 - 开源许可证：Apache-2.0
 
-## 二、项目简介
+## 2. 项目简介
 
-Moon Digest Fields 是一个使用 MoonBit 实现的 RFC 9530 工具库，为 HTTP
+Moon Digest Fields 是使用 MoonBit 编写的 HTTP 正文完整性工具库。它实现 RFC 9530 的
 `Content-Digest`、`Repr-Digest`、`Want-Content-Digest` 和
-`Want-Repr-Digest` 提供从字段解析、SHA-256/SHA-512 计算、算法协商到正文验证的完整链路。
-项目解决的不是通用 Structured Fields 语法问题，而是源站、客户端下载器、反向代理和 API
-网关如何把摘要字段真正应用到 HTTP 正文，并明确区分“字段损坏”“算法不支持”“策略拒绝”
-与“正文遭到改变”。
+`Want-Repr-Digest`，并把协议能力落实到可恢复制品下载：源站为完整制品生成整件摘要与
+分片清单，下载器依据 HTTP 206 `Content-Range` 验证区间、总长度、正文长度和分片摘要，
+在写盘前识别损坏内容，只重试失败分片。
 
-## 三、项目方向与适用场景
+项目同时提供 HTTP 头适配、SHA-256/SHA-512、算法协商、批量审计及与 HTTP Message
+Signatures 库的组合接口。它不实现 HTTP 传输栈或密码学签名，而是专注“实际收到的正文
+是否与受保护的摘要一致”。
 
-项目属于网络协议基础库与开发工具方向。第一类场景是制品下载或对象存储：源站调用
-`apply_digest_header` 为二进制正文生成 SHA-256 与 SHA-512，客户端或下载网关调用
-`verify_http_message` 检测传输损坏及内容替换。第二类场景是 CDN 和反向代理：分别处理
-`Content-Digest` 与 `Repr-Digest`，避免把经过内容编码的消息字节和选定表示混淆。第三类场景
-是协议协商：服务端读取一个或多个 Want-* 头，根据客户端权重和服务端优先级选择算法。第四类
-场景是 HTTP Message Signatures 流程，在签名前生成摘要、签名验证后再核对正文完整性。
+## 3. 项目方向与适用场景
 
-## 四、核心功能、生态差异及复用边界
+项目属于网络协议基础设施、制品供应链与开发工具方向，适用于软件包仓库、模型或数据集下载、
+对象存储网关、CDN 回源及 API 响应校验。典型流程为：源站调用
+`create_artifact_manifest` 生成分片清单；下载器将 Range 响应交给
+`verify_range_response`；失败结果区分区间非法、总长度不符、分片大小不符和正文摘要不符。
 
-项目严格解析 RFC 9530 使用的 Structured Fields 字典子集，拒绝重复算法、非法 Base64、
-尾随逗号和越界权重；支持稳定规范输出、二进制安全的分块 SHA-256/SHA-512、双算法联合验证、
-旧算法策略、字段成员及正文大小限制、批量审计和 Want-* 权重协商。0.2.0 新增框架无关的
-`HttpHeader`/`HttpMessage` 适配层，能够大小写不敏感地查找头部、按 HTTP 规则合并重复字段行、
-替换陈旧摘要头，并直接返回可用于告警和统计的判定结果。
+在需要身份认证时，调用方先使用专门的 HTTP Message Signatures 库验签，再把验签结论和
+覆盖组件列表传给 `verify_authenticated_http_message`。只有签名有效、摘要字段确实被签名
+覆盖且正文校验通过，结果才是 `AuthenticatedIntegrity`。
 
-本项目与现有生态组件边界明确：通用 Structured Fields 库提供字典等语法结构，但不负责选择
-正确的正文/表示字节、计算摘要和执行验证策略；HTTP 签名库负责身份与消息组件认证，但不自动
-证明实际正文和摘要字段一致。Moon Digest Fields 不管理密钥、不实现 TLS 和 HTTP 传输栈，
-而是提供可单独复用的正文完整性层，也可以与上述两类库组合。
+## 4. 核心功能、生态差异与验收边界
 
-## 五、实际场景、测试及验收标准
+核心功能包括：RFC 9530 字段严格解析与稳定输出；二进制安全的增量 SHA-256/SHA-512；
+重复 HTTP 字段行合并和大小写无关查找；Want-* 权重协商；正文大小、字段成员和旧算法策略；
+批量审计；制品分片清单；HTTP 206 Range 验证；外部签名结果组合。
 
-仓库当前包含 17 个确定性测试。已知向量包括 RFC 9530 的 JSON/空正文 SHA-256 示例、NIST
-SHA-512 `abc` 向量以及含零字节二进制正文，验证分块与一次性结果一致。HTTP 测试覆盖重复字段
-行、不同大小写头名、陈旧头替换、Content/Repr 选择、Want-* 协商、正文改变和字段缺失。
+项目与通用 Structured Fields 库、HTTP 签名库的边界明确：前者解决通用字段语法，后者解决
+身份和消息组件认证；本项目负责 Content 与 Representation 字节选择后的摘要计算、验证策略，
+以及分片下载状态与 HTTP Range 语义。项目不声称实现完整 HTTP 客户端/服务端、TLS、密钥管理、
+密码学签名、内容解压或媒体格式规范化。
 
-实际网关场景通过 HTTP 适配层处理 2500 条响应，固定得到 2000 条 Verified、250 条 Mismatch、
-125 条 InvalidField 和 125 条 MissingField。性能工作负载对 64 字节正文连续执行 20000 次
-“头查找与合并 + 双字段解析 + Base64 解码 + SHA-256 + SHA-512 + 比较”；在 Windows 11、
-i7-14650HX、MoonBit 0.10.12、JS 后端上五次顺序运行中位数为 998 ms，约 20040 条/秒。
+本版验收条件为：四个 MoonBit 后端构建和测试通过；21 个确定性测试全部通过；正文单字节变化
+必须失败；Range 偏移、总长度、正文长度或摘要任一不一致必须产生独立错误；Node.js 标准
+`crypto` 对四组 MoonBit 双算法输出独立复算一致；可执行制品网关示例输出 `range decision: OK`。
 
-验收标准为：RFC/NIST 向量完全匹配；嵌入零字节不丢失；单字节正文变化必须判定为 Mismatch；
-所有 2500 条场景记录分类总和准确；可执行示例完成协商、生成、验证和篡改检测；wasm、
-wasm-gc、JavaScript、native 四后端 CI 全部通过。
+## 5. 实际场景测试与可靠性证据
 
-## 六、原创性及后续规划
+仓库的 `examples/artifact_gateway` 构造一个 18 字节制品，按 7 字节生成三个 SHA-512 分片，
+再验证 `Content-Range: bytes 7-13/18` 的部分响应。自动化测试同时覆盖正文篡改、未按分片边界
+请求、服务端总长度错误、不合法 Content-Range，以及签名未覆盖摘要字段等拒绝路径。
 
-项目根据 RFC 9530 独立设计并以 MoonBit 实现，摘要与 Base64 使用已声明版本和许可证的
-MoonCakes 依赖，来源记录在 `docs/provenance.md`。后续计划包括 Structured Fields 更完整的
-互操作语料、模糊测试、流式文件/网络读取适配、常用 MoonBit HTTP 框架示例以及与 HTTP
-Message Signatures 的组合演示。当前项目成果仅以仓库中已实现的双算法、HTTP 适配、17 个
-测试、2500 条场景和可复现性能工作负载为验收依据。
+为避免同实现自证，`cmd/interop` 输出空正文、ASCII、JSON、含零字节二进制四组 MoonBit
+结果；`interop/check.mjs` 使用 Node.js 标准 `crypto` 独立计算 SHA-256/SHA-512 并比较完整
+字段值，该检查已接入 GitHub Actions。另有 2500 条网关响应分类场景和 20000 次双摘要工作
+负载，复现步骤记录在 `docs/scenario-validation.md` 与 `docs/interop.md`。
+
+## 6. 原创性、复用情况及后续计划
+
+项目根据 [RFC 9530](https://www.rfc-editor.org/rfc/rfc9530.html) 和
+[RFC 9421](https://www.rfc-editor.org/rfc/rfc9421.html) 独立设计并以 MoonBit 实现，未复制
+其他同类仓库代码。SHA-256、Base64 与 SHA-512 使用已在 `moon.mod` 声明的 MoonCakes 依赖，
+来源和许可证见 `docs/provenance.md`。
+
+后续计划包括流式文件读取回调、清单持久化格式、并发下载恢复状态、属性/模糊测试，以及常用
+MoonBit HTTP 框架适配包。当前申报只以仓库中已经实现并能由 CI 复现的能力为依据。

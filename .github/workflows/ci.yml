@@ -30,3 +30,7 @@ jobs:
       - run: moon build --target ${{ matrix.target }} --deny-warn
       - run: moon test --target ${{ matrix.target }} --deny-warn
       - run: moon run cmd/main --target ${{ matrix.target }}
+      - if: matrix.target == 'js'
+        run: node interop/check.mjs
+      - if: matrix.target == 'js'
+        run: moon run examples/artifact_gateway --target js

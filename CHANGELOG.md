@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0 - 2026-09-29
+
+- Add resumable artifact manifests with independently verifiable chunks.
+- Validate real HTTP 206 `Content-Range` responses against artifact manifests.
+- Add a safe composition boundary for HTTP Message Signatures libraries.
+- Add Node.js `crypto` interoperability checks to CI.
+- Add a runnable artifact gateway example and rejection-path tests.
+
 ## 0.2.0 - 2026-09-23
 
 - Add binary-safe incremental and one-shot SHA-512.

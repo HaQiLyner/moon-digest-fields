@@ -5,8 +5,9 @@
 MoonBit 实现的 RFC 9530 HTTP Digest Fields 工具库，用于生成、解析和验证
 `Content-Digest`、`Repr-Digest`、`Want-Content-Digest` 与
 `Want-Repr-Digest`。它面向下载网关、API 响应校验、代理审计和消息签名流水线，
-把“字段是否能解析”和“消息体是否真的匹配”分成可观察的结果。0.2.0 可直接接收
-框架无关的 HTTP 头与正文，不要求下游自行拼装字段。
+把“字段是否能解析”和“消息体是否真的匹配”分成可观察的结果。开发中的 0.3.0
+进一步面向制品分发：为大文件生成分片清单，并根据 HTTP 206 `Content-Range`
+独立验证每个分片。
 
 ## 核心能力
 
@@ -18,6 +19,9 @@ MoonBit 实现的 RFC 9530 HTTP Digest Fields 工具库，用于生成、解析�
 - 区分匹配、篡改、字段无效、算法不支持、策略阻止、字段缺失和正文超限；
 - 按客户端权重和服务端优先级协商算法；
 - 批量审计捕获的 HTTP 记录，单条坏数据不会中断整批处理；
+- 生成制品分片清单，校验 HTTP 206 Range 响应的区间、总长度、分片大小和摘要；
+- 与外部 HTTP Message Signatures 库组合，强制摘要字段已被签名覆盖；
+- 在 CI 中用 Node.js `crypto` 独立复算四组二进制向量，避免同实现自证；
 - 在 wasm、wasm-gc、JavaScript、native 四个目标上执行 CI。
 
 ## 快速开始
@@ -40,16 +44,19 @@ println(result.verification.decision.to_string()) // verified
 moon update
 moon test --target js
 moon run cmd/main --target js
+moon run examples/artifact_gateway --target js
+node interop/check.mjs
 moon run examples/bench --target js
 ```
 
 ## 验收边界
 
-0.2.0 的验收范围是：四类字段的严格解析/稳定输出、SHA-256/SHA-512 生成与
+0.3.0 源码的验收范围是：四类字段的严格解析/稳定输出、SHA-256/SHA-512 生成与
 分块计算、HTTP 头接入、验证策略、算法协商、批量审计、RFC/NIST 已知向量、
-篡改用例、2500 条 HTTP 集成场景和 20000 次双摘要吞吐工作负载。明确不包含
-HTTP 传输栈、TLS、HTTP Message Signatures、内容编码解压或媒体格式规范化。调用方必须把正确的
-内容（Content）或选定表示（Representation）字节交给库。
+篡改用例、制品分片清单、HTTP Range 响应校验、外部签名结果组合、Node.js
+跨实现对照、2500 条 HTTP 场景和 20000 次双摘要吞吐工作负载。明确不包含
+HTTP 传输栈、TLS、密码学签名实现、内容编码解压或媒体格式规范化。调用方必须把正确的
+内容（Content）或选定表示（Representation）字节交给库；签名验签仍由专门库完成。
 
 ## 测试与实际场景
 
@@ -58,9 +65,14 @@ HTTP 传输栈、TLS、HTTP Message Signatures、内容编码解压或媒体格�
 HTTP 头查找、双字段解析、SHA-256/SHA-512 与比较路径执行 20000 次。测量方法见
 [场景验证](docs/scenario-validation.md)。
 
+`examples/artifact_gateway` 是可执行的制品 Range 下载流程；`interop/check.mjs`
+调用 Node.js 标准 `crypto`，独立复算 MoonBit 输出的空正文、ASCII、JSON 和含零字节
+二进制向量。二者都在 CI 中执行。
+
 ## 文档
 
 - [场景验证与复现](docs/scenario-validation.md)
+- [跨实现互操作验证](docs/interop.md)
 - [来源、依赖与许可证](docs/provenance.md)
 - [生态定位与独立边界](docs/ecosystem-positioning.md)
 - [开发路线图](docs/roadmap.md)

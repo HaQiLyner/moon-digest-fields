@@ -22,11 +22,15 @@ pub fn content_digest_sha256(Bytes) -> String raise DigestFieldError
 
 pub fn content_digest_sha512(Bytes) -> String raise DigestFieldError
 
+pub fn create_artifact_manifest(Bytes, Int, algorithm? : String) -> ArtifactManifest raise DigestFieldError
+
 pub fn digest_field_for(Bytes, Array[String]) -> DigestField raise DigestFieldError
 
 pub fn negotiate_digest_algorithm(PreferenceField, Array[String]) -> NegotiationResult
 
 pub fn negotiate_http_digest(Array[HttpHeader], IntegrityTarget, supported? : Array[String]) -> NegotiationResult raise DigestFieldError
+
+pub fn parse_content_range(String) -> ContentRange?
 
 pub fn parse_digest_field(String) -> DigestField raise DigestFieldError
 
@@ -44,11 +48,17 @@ pub fn sha512_digest_field(Bytes) -> DigestField raise DigestFieldError
 
 pub fn sha512_utf8(String) -> Bytes raise DigestFieldError
 
+pub fn verify_artifact_chunk(ArtifactManifest, Int, Bytes) -> RangeVerification
+
+pub fn verify_authenticated_http_message(HttpMessage, IntegrityTarget, Bool, Array[String], policy? : VerificationPolicy) -> AuthenticatedIntegrityResult
+
 pub fn verify_digest(IntegrityTarget, DigestField, Bytes, VerificationPolicy) -> Verification
 
 pub fn verify_digest_field(IntegrityTarget, String, Bytes, VerificationPolicy) -> Verification
 
 pub fn verify_http_message(HttpMessage, IntegrityTarget, policy? : VerificationPolicy) -> HttpIntegrityResult
+
+pub fn verify_range_response(HttpMessage, ArtifactManifest) -> RangeVerification
 
 // Errors
 pub(all) suberror DigestFieldError {
@@ -62,6 +72,21 @@ pub(all) enum AlgorithmStatus {
   Active
   Deprecated
   Unknown
+} derive(Eq, @debug.Debug)
+
+pub(all) struct ArtifactChunk {
+  index : Int
+  start : Int
+  end_inclusive : Int
+  digest : String
+} derive(Eq, @debug.Debug)
+
+pub(all) struct ArtifactManifest {
+  total_bytes : Int
+  chunk_size : Int
+  algorithm : String
+  whole_digest : String
+  chunks : Array[ArtifactChunk]
 } derive(Eq, @debug.Debug)
 
 pub(all) struct AuditEntry {
@@ -87,6 +112,25 @@ pub(all) struct AuditReport {
   missing : Int
   blocked : Int
   too_large : Int
+} derive(Eq, @debug.Debug)
+
+pub(all) enum AuthenticatedIntegrityDecision {
+  AuthenticatedIntegrity
+  SignatureRejected
+  DigestComponentNotCovered
+  IntegrityRejected
+} derive(Eq, @debug.Debug)
+
+pub(all) struct AuthenticatedIntegrityResult {
+  decision : AuthenticatedIntegrityDecision
+  integrity : Verification
+  code : String
+} derive(Eq, @debug.Debug)
+
+pub(all) struct ContentRange {
+  start : Int
+  end_inclusive : Int
+  total : Int
 } derive(Eq, @debug.Debug)
 
 pub(all) struct DigestField {
@@ -138,6 +182,21 @@ pub(all) struct PreferenceField {
   members : Array[Preference]
 } derive(Eq, @debug.Debug)
 pub fn PreferenceField::to_string(Self) -> String
+
+pub(all) enum RangeDecision {
+  RangeVerified
+  InvalidRange
+  TotalMismatch
+  MisalignedRange
+  ChunkSizeMismatch
+  ChunkDigestMismatch
+} derive(Eq, @debug.Debug)
+
+pub(all) struct RangeVerification {
+  decision : RangeDecision
+  chunk_index : Int
+  code : String
+} derive(Eq, @debug.Debug)
 
 pub(all) struct Sha256Stream {
   inner : @sha256.Digest

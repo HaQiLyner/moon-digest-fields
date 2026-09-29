@@ -13,9 +13,22 @@
 | 缺少摘要字段 | 125 | `MissingField` |
 
 复现命令：`moon test --target js`。2026-09-21 在 MoonBit
-`moonc v0.10.12+1634b282e` 上结果为 17/17 测试通过。测试还覆盖 RFC 9530
+`moonc v0.10.12+1634b282e` 上 0.3.0 源码结果为 21/21 测试通过。测试还覆盖 RFC 9530
 SHA-256 示例、NIST SHA-512 `abc` 向量、含零字节正文、分块计算、重复 HTTP
-字段行、大小写头名、算法协商、过时算法策略和资源上限。
+字段行、大小写头名、算法协商、过时算法策略、资源上限、HTTP 206 分片验证与
+签名组件覆盖策略。
+
+## 实际工作流：可恢复制品下载
+
+`examples/artifact_gateway` 先为 18 字节制品按 7 字节分片生成 SHA-512 清单，再构造
+`Content-Range: bytes 7-13/18` 的 HTTP 206 响应，并在下载端联合验证区间语义、长度
+和分片摘要。测试额外覆盖正文被修改、区间未对齐、总长度错误和不合法 Content-Range。
+
+```sh
+moon run examples/artifact_gateway --target js
+```
+
+成功输出 `chunks: 3` 与 `range decision: OK`。跨实现摘要证据见 `docs/interop.md`。
 
 ## 性能工作负载
 
