@@ -1,4 +1,4 @@
-///
+///|
 test "artifact manifest verifies aligned HTTP range responses" {
   let body = @base64.str2bytes("abcdefghij")
   let manifest = create_artifact_manifest(body, 4, algorithm="sha-256")
@@ -11,7 +11,7 @@ test "artifact manifest verifies aligned HTTP range responses" {
   assert_eq(verify_range_response(response, manifest).decision, RangeVerified)
 }
 
-///
+///|
 test "range verification rejects mutation alignment and total errors" {
   let manifest = create_artifact_manifest(
     @base64.str2bytes("abcdefghij"),
@@ -40,7 +40,7 @@ test "range verification rejects mutation alignment and total errors" {
   )
 }
 
-///
+///|
 test "content range parser rejects unsatisfied or inconsistent forms" {
   assert_eq(
     parse_content_range("bytes 0-3/10"),
@@ -51,18 +51,12 @@ test "content range parser rejects unsatisfied or inconsistent forms" {
   assert_eq(parse_content_range("items 0-3/10"), None)
 }
 
-///
+///|
 test "content range preserves legal offsets above unsigned 32-bit boundary" {
-  let parsed = parse_content_range(
-    "bytes 4294967296-4294967302/4294967314",
-  )
+  let parsed = parse_content_range("bytes 4294967296-4294967302/4294967314")
   assert_eq(
     parsed,
-    Some({
-      start: 4294967296L,
-      end_inclusive: 4294967302L,
-      total: 4294967314L,
-    }),
+    Some({ start: 4294967296L, end_inclusive: 4294967302L, total: 4294967314L, }),
   )
   let small_manifest : ArtifactManifest = {
     total_bytes: 18L,
@@ -72,10 +66,12 @@ test "content range preserves legal offsets above unsigned 32-bit boundary" {
     chunks: [],
   }
   let response : HttpMessage = {
-    headers: [{
-      name: "Content-Range",
-      value: "bytes 4294967296-4294967302/4294967314",
-    }],
+    headers: [
+      {
+        name: "Content-Range",
+        value: "bytes 4294967296-4294967302/4294967314",
+      },
+    ],
     body: Bytes::from_array([]),
   }
   assert_eq(
@@ -84,25 +80,18 @@ test "content range preserves legal offsets above unsigned 32-bit boundary" {
   )
 }
 
-///
+///|
 test "content range parser rejects values beyond signed 64-bit maximum" {
   assert_eq(
     parse_content_range("bytes 0-1/9223372036854775807"),
-    Some({
-      start: 0L,
-      end_inclusive: 1L,
-      total: 9223372036854775807L,
-    }),
+    Some({ start: 0L, end_inclusive: 1L, total: 9223372036854775807L, }),
   )
-  assert_eq(
-    parse_content_range("bytes 0-1/9223372036854775808"),
-    None,
-  )
+  assert_eq(parse_content_range("bytes 0-1/9223372036854775808"), None)
   assert_eq(parse_content_range("bytes -1-1/10"), None)
   assert_eq(parse_content_range("bytes 0-1/+10"), None)
 }
 
-///
+///|
 test "artifact manifest uses 64-bit offsets and safe chunk end calculation" {
   let manifest = create_artifact_manifest(
     @base64.str2bytes("abcdefghij"),
