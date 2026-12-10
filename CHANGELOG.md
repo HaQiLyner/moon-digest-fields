@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Use Int64 for Content-Range offsets, end positions, totals, and artifact manifest byte counts.
+- Reject decimal Content-Range values that exceed Int64 before arithmetic can wrap.
+- Validate range length in Int64 and avoid overflow when calculating artifact chunk boundaries.
+- Add regression tests for offsets above 4 GiB, Int64 maximum/overflow, and mismatched large totals.
+
 ## 0.3.0 - 2026-09-29
 
 - Add resumable artifact manifests with independently verifiable chunks.
