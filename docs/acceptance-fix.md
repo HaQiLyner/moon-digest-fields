@@ -34,6 +34,11 @@
 
 ## 验证状态
 
-本文件描述本分支提交的实现和回归测试。多后端构建、测试、格式检查和 Node.js
-互操作结果以本分支 GitHub Actions 的实际运行记录为准；在 CI 成功前，不将其标记为
-已通过验收。
+GitHub Actions run #9（2026-12-10）已通过 wasm、wasm-gc、JavaScript、native
+四个目标的格式检查、类型检查、构建、测试和可执行示例。JavaScript 目标的
+Node.js `crypto` 互操作检查也已通过。可在
+https://github.com/HaQiLyner/moon-digest-fields/actions/runs/48536413148
+查看完整日志。
+
+以上 CI 结果证明当前分支在指定工具链和四个后端下通过仓库自动化检查；它不等同于
+赛事组委会重新验收，也不代表已发布新的 MoonCakes 包。
