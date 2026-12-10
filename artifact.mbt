@@ -109,7 +109,8 @@ pub fn verify_artifact_chunk(
   start : Int64,
   chunk : Bytes,
 ) -> RangeVerification {
-  if start < 0L || start >= manifest.total_bytes {
+  if manifest.chunk_size <= 0 || manifest.total_bytes <= 0L ||
+    start < 0L || start >= manifest.total_bytes {
     return {
       decision: InvalidRange,
       chunk_index: -1,
@@ -127,14 +128,15 @@ pub fn verify_artifact_chunk(
   // The manifest is constructed from a Bytes value, so its chunk count and
   // the resulting index fit the platform's Int even when the HTTP offset is
   // represented as Int64.
-  let index = (start / chunk_size_64).to_int()
-  if index >= manifest.chunks.length() {
+  let index_64 = start / chunk_size_64
+  if index_64 >= manifest.chunks.length().to_int64() {
     return {
       decision: InvalidRange,
-      chunk_index: index,
+      chunk_index: -1,
       code: "CHUNK_NOT_FOUND",
     }
   }
+  let index = index_64.to_int()
   let expected = manifest.chunks[index]
   let expected_size = expected.end_inclusive - expected.start + 1L
   if chunk.length().to_int64() != expected_size {
