@@ -28,7 +28,7 @@ MoonBit 实现的 RFC 9530 HTTP Digest Fields 工具库，用于生成、解析�
 ## 快速开始
 
 ```sh
-moon add HaQiLyner/moon_digest_fields@0.2.0
+moon add HaQiLyner/moon_digest_fields@0.3.0
 ```
 
 ```moonbit nocheck
