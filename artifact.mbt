@@ -1,4 +1,4 @@
-///
+///|
 /// One independently verifiable byte range in an artifact manifest.
 pub(all) struct ArtifactChunk {
   index : Int
@@ -7,7 +7,7 @@ pub(all) struct ArtifactChunk {
   digest : String
 } derive(Eq, @debug.Debug)
 
-///
+///|
 /// A deterministic manifest for resumable artifact downloads.
 pub(all) struct ArtifactManifest {
   total_bytes : Int64
@@ -17,7 +17,7 @@ pub(all) struct ArtifactManifest {
   chunks : Array[ArtifactChunk]
 } derive(Eq, @debug.Debug)
 
-///
+///|
 pub(all) enum RangeDecision {
   RangeVerified
   InvalidRange
@@ -27,21 +27,21 @@ pub(all) enum RangeDecision {
   ChunkDigestMismatch
 } derive(Eq, @debug.Debug)
 
-///
+///|
 pub(all) struct RangeVerification {
   decision : RangeDecision
   chunk_index : Int
   code : String
 } derive(Eq, @debug.Debug)
 
-///
+///|
 pub(all) struct ContentRange {
   start : Int64
   end_inclusive : Int64
   total : Int64
 } derive(Eq, @debug.Debug)
 
-///
+///|
 fn byte_range(input : Bytes, start : Int, end_exclusive : Int) -> Bytes {
   let output : Array[Byte] = []
   for i = start; i < end_exclusive; i = i + 1 {
@@ -50,7 +50,7 @@ fn byte_range(input : Bytes, start : Int, end_exclusive : Int) -> Bytes {
   Bytes::from_array(output)
 }
 
-///
+///|
 fn one_digest(
   body : Bytes,
   algorithm : String,
@@ -58,7 +58,7 @@ fn one_digest(
   digest_field_for(body, [algorithm]).to_string()
 }
 
-///
+///|
 /// Build a chunk manifest that allows a downloader to validate each HTTP 206
 /// response before assembling the complete artifact.
 pub fn create_artifact_manifest(
@@ -101,7 +101,7 @@ pub fn create_artifact_manifest(
   }
 }
 
-///
+///|
 /// Validate one aligned chunk against a precomputed artifact manifest.
 /// Range offsets are Int64 so HTTP byte positions do not wrap at 2^32.
 pub fn verify_artifact_chunk(
@@ -109,8 +109,10 @@ pub fn verify_artifact_chunk(
   start : Int64,
   chunk : Bytes,
 ) -> RangeVerification {
-  if manifest.chunk_size <= 0 || manifest.total_bytes <= 0L ||
-    start < 0L || start >= manifest.total_bytes {
+  if manifest.chunk_size <= 0 ||
+    manifest.total_bytes <= 0L ||
+    start < 0L ||
+    start >= manifest.total_bytes {
     return {
       decision: InvalidRange,
       chunk_index: -1,
@@ -130,11 +132,7 @@ pub fn verify_artifact_chunk(
   // represented as Int64.
   let index_64 = start / chunk_size_64
   if index_64 >= manifest.chunks.length().to_int64() {
-    return {
-      decision: InvalidRange,
-      chunk_index: -1,
-      code: "CHUNK_NOT_FOUND",
-    }
+    return { decision: InvalidRange, chunk_index: -1, code: "CHUNK_NOT_FOUND", }
   }
   let index = index_64.to_int()
   let expected = manifest.chunks[index]
@@ -161,7 +159,7 @@ pub fn verify_artifact_chunk(
   }
 }
 
-///
+///|
 /// Parse an unsigned base-10 decimal into Int64 without allowing wraparound.
 /// Leading zeroes are accepted; signs, whitespace and non-decimal characters
 /// are rejected because Content-Range uses decimal digits.
@@ -186,7 +184,7 @@ fn parse_decimal(input : String, start : Int, end_exclusive : Int) -> Int64? {
   Some(value)
 }
 
-///
+///|
 /// Parse the common satisfied form `bytes START-END/TOTAL` used by HTTP 206.
 pub fn parse_content_range(input : String) -> ContentRange? {
   if input.length() < 10 || input[0:6].to_owned() != "bytes " {
@@ -218,7 +216,7 @@ pub fn parse_content_range(input : String) -> ContentRange? {
   }
 }
 
-///
+///|
 /// Validate an HTTP 206-style response using Content-Range plus the manifest.
 pub fn verify_range_response(
   message : HttpMessage,
