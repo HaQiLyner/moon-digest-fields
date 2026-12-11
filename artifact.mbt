@@ -1,23 +1,26 @@
 ///|
 /// One independently verifiable byte range in an artifact manifest.
+#derive(Eq, @debug.Debug)
 pub(all) struct ArtifactChunk {
-  index : Int
-  start : Int
-  end_inclusive : Int
+  index : Int32
+  start : Int32
+  end_inclusive : Int32
   digest : String
-} derive(Eq, @debug.Debug)
+}
 
 ///|
 /// A deterministic manifest for resumable artifact downloads.
+#derive(Eq, @debug.Debug)
 pub(all) struct ArtifactManifest {
-  total_bytes : Int
-  chunk_size : Int
+  total_bytes : Int32
+  chunk_size : Int32
   algorithm : String
   whole_digest : String
   chunks : Array[ArtifactChunk]
-} derive(Eq, @debug.Debug)
+}
 
 ///|
+#derive(Eq, @debug.Debug)
 pub(all) enum RangeDecision {
   RangeVerified
   InvalidRange
@@ -25,24 +28,26 @@ pub(all) enum RangeDecision {
   MisalignedRange
   ChunkSizeMismatch
   ChunkDigestMismatch
-} derive(Eq, @debug.Debug)
+}
 
 ///|
+#derive(Eq, @debug.Debug)
 pub(all) struct RangeVerification {
   decision : RangeDecision
-  chunk_index : Int
+  chunk_index : Int32
   code : String
-} derive(Eq, @debug.Debug)
+}
 
 ///|
+#derive(Eq, @debug.Debug)
 pub(all) struct ContentRange {
-  start : Int
-  end_inclusive : Int
-  total : Int
-} derive(Eq, @debug.Debug)
+  start : Int64
+  end_inclusive : Int64
+  total : Int64
+}
 
 ///|
-fn byte_range(input : Bytes, start : Int, end_exclusive : Int) -> Bytes {
+fn byte_range(input : Bytes, start : Int32, end_exclusive : Int32) -> Bytes {
   let output : Array[Byte] = []
   for i = start; i < end_exclusive; i = i + 1 {
     output.push(input[i])
@@ -63,8 +68,8 @@ fn one_digest(
 /// response before assembling the complete artifact.
 pub fn create_artifact_manifest(
   body : Bytes,
-  chunk_size : Int,
-  algorithm? : String = "sha-512",
+  chunk_size : Int32,
+  algorithm~ : String = "sha-512",
 ) -> ArtifactManifest raise DigestFieldError {
   if chunk_size <= 0 {
     raise Policy("CHUNK_SIZE_REQUIRED", 0)
@@ -75,7 +80,7 @@ pub fn create_artifact_manifest(
   let mut start = 0
   let mut index = 0
   while start < body.length() {
-    let end_exclusive = (start + chunk_size).min(body.length())
+    let end_exclusive = start + chunk_size.min(body.length() - start)
     chunks.push({
       index,
       start,
@@ -98,7 +103,7 @@ pub fn create_artifact_manifest(
 /// Validate one aligned chunk against a precomputed artifact manifest.
 pub fn verify_artifact_chunk(
   manifest : ArtifactManifest,
-  start : Int,
+  start : Int32,
   chunk : Bytes,
 ) -> RangeVerification {
   if start < 0 || start >= manifest.total_bytes {
@@ -106,6 +111,13 @@ pub fn verify_artifact_chunk(
       decision: InvalidRange,
       chunk_index: -1,
       code: "RANGE_OUT_OF_BOUNDS",
+    }
+  }
+  if manifest.chunk_size <= 0 {
+    return {
+      decision: InvalidRange,
+      chunk_index: -1,
+      code: "CHUNK_SIZE_REQUIRED",
     }
   }
   if start % manifest.chunk_size != 0 {
@@ -148,17 +160,25 @@ pub fn verify_artifact_chunk(
 }
 
 ///|
-fn parse_decimal(input : String, start : Int, end_exclusive : Int) -> Int? {
+fn parse_decimal(
+  input : String,
+  start : Int32,
+  end_exclusive : Int32,
+) -> Int64? {
   if start >= end_exclusive {
     return None
   }
-  let mut value = 0
+  let mut value : Int64 = 0
   for i = start; i < end_exclusive; i = i + 1 {
     let c = input[i].to_int()
     if c < 48 || c > 57 {
       return None
     }
-    value = value * 10 + c - 48
+    let digit = (c - 48).to_int64()
+    if value > (9223372036854775807L - digit) / 10L {
+      return None
+    }
+    value = value * 10L + digit
   }
   Some(value)
 }
@@ -216,19 +236,20 @@ pub fn verify_range_response(
       code: "INVALID_CONTENT_RANGE",
     }
   }
-  if range.total != manifest.total_bytes {
+  if range.total != manifest.total_bytes.to_int64() {
     return {
       decision: TotalMismatch,
       chunk_index: -1,
       code: "TOTAL_SIZE_MISMATCH",
     }
   }
-  if range.end_inclusive - range.start + 1 != message.body.length() {
+  if range.end_inclusive - range.start + 1L != message.body.length().to_int64() {
     return {
       decision: ChunkSizeMismatch,
       chunk_index: -1,
       code: "CONTENT_RANGE_LENGTH_MISMATCH",
     }
   }
-  verify_artifact_chunk(manifest, range.start, message.body)
+  // The parsed start is nonnegative and below the already matched Int total.
+  verify_artifact_chunk(manifest, range.start.to_int(), message.body)
 }
