@@ -1,6 +1,6 @@
 ///|
 /// One independently verifiable byte range in an artifact manifest.
-#derive(Eq, @debug.Debug)
+##derive(Eq, @debug.Debug)
 pub(all) struct ArtifactChunk {
   index : Int32
   start : Int32
@@ -10,7 +10,7 @@ pub(all) struct ArtifactChunk {
 
 ///|
 /// A deterministic manifest for resumable artifact downloads.
-#derive(Eq, @debug.Debug)
+##derive(Eq, @debug.Debug)
 pub(all) struct ArtifactManifest {
   total_bytes : Int32
   chunk_size : Int32
@@ -20,7 +20,7 @@ pub(all) struct ArtifactManifest {
 }
 
 ///|
-#derive(Eq, @debug.Debug)
+##derive(Eq, @debug.Debug)
 pub(all) enum RangeDecision {
   RangeVerified
   InvalidRange
@@ -31,7 +31,7 @@ pub(all) enum RangeDecision {
 }
 
 ///|
-#derive(Eq, @debug.Debug)
+##derive(Eq, @debug.Debug)
 pub(all) struct RangeVerification {
   decision : RangeDecision
   chunk_index : Int32
@@ -39,7 +39,7 @@ pub(all) struct RangeVerification {
 }
 
 ///|
-#derive(Eq, @debug.Debug)
+##derive(Eq, @debug.Debug)
 pub(all) struct ContentRange {
   start : Int64
   end_inclusive : Int64
@@ -69,7 +69,7 @@ fn one_digest(
 pub fn create_artifact_manifest(
   body : Bytes,
   chunk_size : Int32,
-  algorithm~ : String = "sha-512",
+  algorithm? : String = "sha-512",
 ) -> ArtifactManifest raise DigestFieldError {
   if chunk_size <= 0 {
     raise Policy("CHUNK_SIZE_REQUIRED", 0)
