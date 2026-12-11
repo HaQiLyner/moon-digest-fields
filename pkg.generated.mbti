@@ -128,9 +128,9 @@ pub(all) struct AuthenticatedIntegrityResult {
 } derive(Eq, @debug.Debug)
 
 pub(all) struct ContentRange {
-  start : Int
-  end_inclusive : Int
-  total : Int
+  start : Int64
+  end_inclusive : Int64
+  total : Int64
 } derive(Eq, @debug.Debug)
 
 pub(all) struct DigestField {
