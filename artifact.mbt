@@ -1,26 +1,23 @@
 ///|
 /// One independently verifiable byte range in an artifact manifest.
-##derive(Eq, @debug.Debug)
 pub(all) struct ArtifactChunk {
-  index : Int32
-  start : Int32
-  end_inclusive : Int32
+  index : Int
+  start : Int
+  end_inclusive : Int
   digest : String
-}
+} derive(Eq, @debug.Debug)
 
 ///|
 /// A deterministic manifest for resumable artifact downloads.
-##derive(Eq, @debug.Debug)
 pub(all) struct ArtifactManifest {
-  total_bytes : Int32
-  chunk_size : Int32
+  total_bytes : Int
+  chunk_size : Int
   algorithm : String
   whole_digest : String
   chunks : Array[ArtifactChunk]
-}
+} derive(Eq, @debug.Debug)
 
 ///|
-##derive(Eq, @debug.Debug)
 pub(all) enum RangeDecision {
   RangeVerified
   InvalidRange
@@ -28,26 +25,24 @@ pub(all) enum RangeDecision {
   MisalignedRange
   ChunkSizeMismatch
   ChunkDigestMismatch
-}
+} derive(Eq, @debug.Debug)
 
 ///|
-##derive(Eq, @debug.Debug)
 pub(all) struct RangeVerification {
   decision : RangeDecision
-  chunk_index : Int32
+  chunk_index : Int
   code : String
-}
+} derive(Eq, @debug.Debug)
 
 ///|
-##derive(Eq, @debug.Debug)
 pub(all) struct ContentRange {
   start : Int64
   end_inclusive : Int64
   total : Int64
-}
+} derive(Eq, @debug.Debug)
 
 ///|
-fn byte_range(input : Bytes, start : Int32, end_exclusive : Int32) -> Bytes {
+fn byte_range(input : Bytes, start : Int, end_exclusive : Int) -> Bytes {
   let output : Array[Byte] = []
   for i = start; i < end_exclusive; i = i + 1 {
     output.push(input[i])
@@ -68,7 +63,7 @@ fn one_digest(
 /// response before assembling the complete artifact.
 pub fn create_artifact_manifest(
   body : Bytes,
-  chunk_size : Int32,
+  chunk_size : Int,
   algorithm? : String = "sha-512",
 ) -> ArtifactManifest raise DigestFieldError {
   if chunk_size <= 0 {
@@ -103,7 +98,7 @@ pub fn create_artifact_manifest(
 /// Validate one aligned chunk against a precomputed artifact manifest.
 pub fn verify_artifact_chunk(
   manifest : ArtifactManifest,
-  start : Int32,
+  start : Int,
   chunk : Bytes,
 ) -> RangeVerification {
   if start < 0 || start >= manifest.total_bytes {
@@ -160,11 +155,7 @@ pub fn verify_artifact_chunk(
 }
 
 ///|
-fn parse_decimal(
-  input : String,
-  start : Int32,
-  end_exclusive : Int32,
-) -> Int64? {
+fn parse_decimal(input : String, start : Int, end_exclusive : Int) -> Int64? {
   if start >= end_exclusive {
     return None
   }
